@@ -81,7 +81,7 @@ Results and comparisons with other compression methods will be documented here.
 ## Roadmap
 
 - [X] Implement Huffman tree construction.
-- [] Implement binary code generation.
+- [X] Implement binary code generation.
 - [] Implement the encoder and decoder.
 - [] Implement binary file handling.
 - [] Design the compressed file format.
