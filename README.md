@@ -83,7 +83,7 @@ Results and comparisons with other compression methods will be documented here.
 - [X] Implement Huffman tree construction.
 - [X] Implement binary code generation.
 - [X] Implement the encoder and decoder.
-- [] Implement binary file handling.
+- [X] Implement binary file handling.
 - [] Design the compressed file format.
 - [] Add file compression and decompression.
 - [] Add performance benchmarks.
