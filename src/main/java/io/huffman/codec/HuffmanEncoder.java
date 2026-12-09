@@ -16,7 +16,7 @@ public final class HuffmanEncoder {
     public static byte[] encode(byte[] bytes, String[] codes) {
         Objects.requireNonNull(bytes, "Bytes cannot be null.");
         Objects.requireNonNull(codes, "Codes cannot be null.");
-        Checks.require(codes.length == 256, "Codes length is invalid.");
+        Checks.requireLength256(codes, "Codes");
 
         ByteArrayOutputStream encodedBytes = new ByteArrayOutputStream();
         EncoderState state = new EncoderState(0, 0);

@@ -33,13 +33,13 @@ class HuffmanTreeTest {
                 IllegalArgumentException.class,
                 () -> HuffmanTree.build(new long[255])
         );
-        assertEquals("Counting array must have a length of 256.", exception1.getMessage());
+        assertEquals("Counting array length must be 256 (got 255).", exception1.getMessage());
 
         IllegalArgumentException exception2 = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanTree.build(new long[257])
         );
-        assertEquals("Counting array must have a length of 256.", exception2.getMessage());
+        assertEquals("Counting array length must be 256 (got 257).", exception2.getMessage());
     }
 
     @Test

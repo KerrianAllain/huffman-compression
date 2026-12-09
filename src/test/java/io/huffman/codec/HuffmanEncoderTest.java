@@ -40,7 +40,7 @@ class HuffmanEncoderTest {
                 IllegalArgumentException.class,
                 () -> HuffmanEncoder.encode(new byte[]{}, new String[255])
         );
-        assertEquals("Codes length is invalid.", exception.getMessage());
+        assertEquals("Codes array length must be 256 (got 255).", exception.getMessage());
     }
 
     @Test

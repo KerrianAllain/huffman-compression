@@ -10,9 +10,7 @@ import io.huffman.model.SymbolFrequency;
 public final class HuffmanTree {
 
     public static Optional<HuffmanNode> build(long[] counting) {
-        Objects.requireNonNull(counting, "Counting cannot be null.");
-        Checks.require(counting.length == 256, "Counting array must have a length of 256.");
-
+        Checks.requireLength256(counting, "Counting");
         BinaryHeap heap = buildHeap(counting);
         return buildNode(heap);
     }
