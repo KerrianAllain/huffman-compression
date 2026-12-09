@@ -84,7 +84,7 @@ Results and comparisons with other compression methods will be documented here.
 - [X] Implement binary code generation.
 - [X] Implement the encoder and decoder.
 - [X] Implement binary file handling.
-- [] Design the compressed file format.
+- [X] Design the compressed file format.
 - [] Add file compression and decompression.
 - [] Add performance benchmarks.
 - [] Compare results with standard compression tools.
