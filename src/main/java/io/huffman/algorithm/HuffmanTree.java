@@ -10,7 +10,7 @@ import io.huffman.model.SymbolFrequency;
 public final class HuffmanTree {
 
     public static Optional<HuffmanNode> build(long[] counting) {
-        Checks.requireLength256(counting, "Counting");
+        Checks.requireLengthOf(counting, 256, "Counting");
         BinaryHeap heap = buildHeap(counting);
         return buildNode(heap);
     }

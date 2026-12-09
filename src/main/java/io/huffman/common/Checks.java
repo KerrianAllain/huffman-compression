@@ -4,8 +4,6 @@ import java.util.Objects;
 
 public final class Checks {
 
-    private static final int EXTENDED_ASCII_SIZE = 256;
-
     public static void require(boolean condition, String description) {
         Objects.requireNonNull(description, "Description cannot be null.");
         if (!condition) {
@@ -13,19 +11,19 @@ public final class Checks {
         }
     }
 
-    public static void requireLength256(String[] array, String name) {
+    public static void requireLengthOf(String[] array, int expectedLength, String name) {
         Objects.requireNonNull(array, formatNullArray(name));
-        requireExactLength(array.length, EXTENDED_ASCII_SIZE, name);
+        requireExactLength(array.length, expectedLength, name);
     }
 
-    public static void requireLength256(long[] array, String name) {
+    public static void requireLengthOf(long[] array, int expectedLength, String name) {
         Objects.requireNonNull(array, formatNullArray(name));
-        requireExactLength(array.length, EXTENDED_ASCII_SIZE, name);
+        requireExactLength(array.length, expectedLength, name);
     }
 
-    public static void requireLength256(byte[] array, String name) {
+    public static void requireLengthOf(byte[] array, int expectedLength, String name) {
         Objects.requireNonNull(array, formatNullArray(name));
-        requireExactLength(array.length, EXTENDED_ASCII_SIZE, name);
+        requireExactLength(array.length, expectedLength, name);
     }
 
     private static String formatNullArray(String name) {
