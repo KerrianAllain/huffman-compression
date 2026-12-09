@@ -7,7 +7,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.huffman.model.HuffmanNode;
-import io.huffman.model.SymbolFrequency;
 
 class HuffmanCodeTest {
 
@@ -24,7 +23,7 @@ class HuffmanCodeTest {
     @Test
     @DisplayName("Should return zero for single node")
     void shouldReturnZeroForSingleNode() {
-        HuffmanNode node = new HuffmanNode(new SymbolFrequency(64, 3));
+        HuffmanNode node = new HuffmanNode(64, 3);
         String[] codes = HuffmanCode.generateCodes(node);
         assertEquals("0", codes[64]);
     }
@@ -32,12 +31,12 @@ class HuffmanCodeTest {
     @Test
     @DisplayName("Should generate valid Huffman codes")
     void shouldGenerateValidCodes() {
-        long[] counting = new long[256];
+        long[] frequencies = new long[256];
         for (int i = 64; i < 69; i++) {
-            counting[i] = i % 10;
+            frequencies[i] = i % 10;
         }
 
-        HuffmanNode node = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode node = HuffmanTree.build(frequencies).orElseThrow();
         String[] codes = HuffmanCode.generateCodes(node);
 
         String[] expected = new String[256];

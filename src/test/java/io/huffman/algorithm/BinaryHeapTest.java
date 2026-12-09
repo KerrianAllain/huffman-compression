@@ -13,12 +13,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.huffman.model.HuffmanNode;
-import io.huffman.model.SymbolFrequency;
 
 class BinaryHeapTest {
 
     private HuffmanNode node(int symbol, long frequency) {
-        return new HuffmanNode(new SymbolFrequency(symbol, frequency));
+        return new HuffmanNode(symbol, frequency);
     }
 
     @Test
@@ -121,10 +120,7 @@ class BinaryHeapTest {
         while (!heap.isEmpty()) {
             extracted.add(heap.pop().orElseThrow());
         }
-
-        assertEquals(nodes.size(), extracted.size());
-        assertTrue(extracted.containsAll(nodes));
-        assertTrue(extracted.stream().allMatch(n -> n.frequency() == 3));
+        assertEquals(List.of(64, 65, 66, 67), extracted.stream().map(HuffmanNode::symbol).toList());
     }
 
     @Test
@@ -276,5 +272,20 @@ class BinaryHeapTest {
         assertEquals(8, heap.pop().orElseThrow().frequency());
 
         assertTrue(heap.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should prioritize the minimum symbol when frequencies are identical")
+    void shouldPrioritizeMinimumSymbol() {
+        BinaryHeap heap = new BinaryHeap();
+
+        HuffmanNode internal = new HuffmanNode(node(20, 1), node(30, 1));
+        HuffmanNode leaf = node(10, 2);
+
+        heap.push(internal);
+        heap.push(leaf);
+
+        assertSame(leaf, heap.pop().orElseThrow());
+        assertSame(internal, heap.pop().orElseThrow());
     }
 }

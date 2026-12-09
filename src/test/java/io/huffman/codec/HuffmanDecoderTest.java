@@ -7,7 +7,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.huffman.model.HuffmanNode;
-import io.huffman.model.SymbolFrequency;
 
 class HuffmanDecoderTest {
 
@@ -157,6 +156,6 @@ class HuffmanDecoderTest {
     }
 
     private static HuffmanNode createLeaf(int symbol) {
-        return new HuffmanNode(new SymbolFrequency(symbol, 1));
+        return new HuffmanNode(symbol, 1);
     }
 }

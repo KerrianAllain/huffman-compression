@@ -90,7 +90,10 @@ public final class BinaryHeap {
     }
 
     private boolean hasPriority(HuffmanNode left, HuffmanNode right) {
-        return left.frequency() < right.frequency();
+        if (left.frequency() != right.frequency()) {
+            return left.frequency() < right.frequency();
+        }
+        return left.minimumSymbol() < right.minimumSymbol();
     }
 
     private int parent(int k) {

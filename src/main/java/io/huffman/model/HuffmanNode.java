@@ -6,31 +6,33 @@ import io.huffman.common.Checks;
 
 public final class HuffmanNode {
 
+    private static final int INTERNAL_SYMBOL = -1;
+
+    private final int symbol;
     private final long frequency;
+    private final int minimumSymbol;
+
     private final HuffmanNode left;
     private final HuffmanNode right;
-    private final SymbolFrequency symbolFrequency;
 
-    public HuffmanNode(SymbolFrequency symbolFrequency) {
-        this(
-                Objects.requireNonNull(symbolFrequency, "SymbolFrequency cannot be null."),
-                symbolFrequency.frequency(), null, null
-        );
+    public HuffmanNode(int symbol, long frequency) {
+        Checks.require(0 <= symbol && symbol <= 255, "Symbol must be within 0..255.");
+        Checks.require(frequency > 0, "Frequency must be positive.");
+
+        this.minimumSymbol = symbol;
+        this.frequency = frequency;
+        this.symbol = symbol;
+        this.right = null;
+        this.left = null;
     }
 
     public HuffmanNode(HuffmanNode left, HuffmanNode right) {
-        this(null, Math.addExact(
-                Objects.requireNonNull(left, "Left cannot be null.").frequency(),
-                Objects.requireNonNull(right, "Right cannot be null.").frequency()),
-                left, right
-        );
-    }
+        this.right = Objects.requireNonNull(right, "Right cannot be null.");
+        this.left = Objects.requireNonNull(left, "Left cannot be null.");
 
-    private HuffmanNode(SymbolFrequency symbolFrequency, long frequency, HuffmanNode left, HuffmanNode right) {
-        this.symbolFrequency = symbolFrequency;
-        this.frequency = frequency;
-        this.right = right;
-        this.left = left;
+        this.symbol = INTERNAL_SYMBOL;
+        this.frequency = Math.addExact(left.frequency, right.frequency);
+        this.minimumSymbol = Math.min(left.minimumSymbol, right.minimumSymbol);
     }
 
     public long frequency() {
@@ -47,7 +49,11 @@ public final class HuffmanNode {
 
     public int symbol() {
         Checks.require(isLeaf(), "Symbol is undefined.");
-        return symbolFrequency.symbol();
+        return symbol;
+    }
+
+    public int minimumSymbol() {
+        return minimumSymbol;
     }
 
     public boolean isLeaf() {

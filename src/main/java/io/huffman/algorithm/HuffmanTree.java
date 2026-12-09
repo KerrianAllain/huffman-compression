@@ -5,28 +5,26 @@ import java.util.Optional;
 
 import io.huffman.common.Checks;
 import io.huffman.model.HuffmanNode;
-import io.huffman.model.SymbolFrequency;
 
 public final class HuffmanTree {
 
-    public static Optional<HuffmanNode> build(long[] counting) {
-        Checks.requireLengthOf(counting, 256, "Counting");
-        BinaryHeap heap = buildHeap(counting);
+    public static Optional<HuffmanNode> build(long[] frequencies) {
+        Checks.requireLengthOf(frequencies, 256, "Frequencies");
+        BinaryHeap heap = buildHeap(frequencies);
         return buildNode(heap);
     }
 
-    private static BinaryHeap buildHeap(long[] counting) {
+    private static BinaryHeap buildHeap(long[] frequencies) {
         BinaryHeap heap = new BinaryHeap();
-        for (int symbol = 0; symbol < counting.length; symbol++) {
-            long frequency = counting[symbol];
+        for (int symbol = 0; symbol < frequencies.length; symbol++) {
+            long frequency = frequencies[symbol];
 
             Checks.require(frequency >= 0, "Frequency cannot be negative.");
             if (frequency == 0) {
                 continue;
             }
 
-            SymbolFrequency symbolFrequency = new SymbolFrequency(symbol, frequency);
-            heap.push(new HuffmanNode(symbolFrequency));
+            heap.push(new HuffmanNode(symbol, frequency));
         }
         return heap;
     }

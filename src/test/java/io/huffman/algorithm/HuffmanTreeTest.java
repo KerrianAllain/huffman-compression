@@ -18,28 +18,28 @@ class HuffmanTreeTest {
 
     @Test
     @DisplayName("Should reject null frequency array")
-    void shouldRejectNullCounting() {
+    void shouldRejectNullFrequencies() {
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
                 () -> HuffmanTree.build(null)
         );
-        assertEquals("Counting cannot be null.", exception.getMessage());
+        assertEquals("Frequencies cannot be null.", exception.getMessage());
     }
 
     @Test
     @DisplayName("Should reject frequency arrays with an invalid length")
-    void shouldRejectInvalidCountingLength() {
+    void shouldRejectInvalidFrequenciesLength() {
         IllegalArgumentException exception1 = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanTree.build(new long[255])
         );
-        assertEquals("Counting array length must be 256 (got 255).", exception1.getMessage());
+        assertEquals("Frequencies array length must be 256 (got 255).", exception1.getMessage());
 
         IllegalArgumentException exception2 = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanTree.build(new long[257])
         );
-        assertEquals("Counting array length must be 256 (got 257).", exception2.getMessage());
+        assertEquals("Frequencies array length must be 256 (got 257).", exception2.getMessage());
     }
 
     @Test
@@ -52,12 +52,12 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should reject negative frequencies")
     void shouldRejectNegativeFrequencies() {
-        long[] counting = new long[256];
-        counting[128] = -1;
+        long[] frequencies = new long[256];
+        frequencies[128] = -1;
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> HuffmanTree.build(counting)
+                () -> HuffmanTree.build(frequencies)
         );
         assertEquals("Frequency cannot be negative.", exception.getMessage());
     }
@@ -65,12 +65,12 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should ignore zero frequencies between positive frequencies")
     void shouldIgnoreZeroFrequencies() {
-        long[] counting = new long[256];
-        counting[10] = 3;
-        counting[11] = 0;
-        counting[12] = 5;
+        long[] frequencies = new long[256];
+        frequencies[10] = 3;
+        frequencies[11] = 0;
+        frequencies[12] = 5;
 
-        HuffmanNode root = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
         assertEquals(8, root.frequency());
         assertEquals(List.of(10, 12), collectSymbols(root));
     }
@@ -78,10 +78,10 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should create a leaf when only one symbol is present")
     void shouldCreateSingleLeaf() {
-        long[] counting = new long[256];
-        counting[65] = 7;
+        long[] frequencies = new long[256];
+        frequencies[65] = 7;
 
-        HuffmanNode root = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
         assertTrue(root.isLeaf());
         assertEquals(65, root.symbol());
         assertEquals(7, root.frequency());
@@ -92,11 +92,11 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should create an internal root when two symbols are present")
     void shouldCreateRootWithTwoSymbols() {
-        long[] counting = new long[256];
-        counting[65] = 5;
-        counting[66] = 2;
+        long[] frequencies = new long[256];
+        frequencies[65] = 5;
+        frequencies[66] = 2;
 
-        HuffmanNode root = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
         assertFalse(root.isLeaf());
         assertEquals(7, root.frequency());
         assertEquals(2, root.left().frequency());
@@ -107,12 +107,12 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should merge the two smallest frequencies first")
     void shouldMergeTwoSmallestFrequenciesFirst() {
-        long[] counting = new long[256];
-        counting[65] = 5;
-        counting[66] = 2;
-        counting[67] = 1;
+        long[] frequencies = new long[256];
+        frequencies[65] = 5;
+        frequencies[66] = 2;
+        frequencies[67] = 1;
 
-        HuffmanNode root = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
         assertEquals(8, root.frequency());
         assertEquals(3, root.left().frequency());
         assertEquals(5, root.right().frequency());
@@ -124,13 +124,13 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should preserve the sum of all frequencies")
     void shouldPreserveTotalFrequency() {
-        long[] counting = new long[256];
-        counting[10] = 12;
-        counting[20] = 8;
-        counting[30] = 15;
-        counting[40] = 3;
+        long[] frequencies = new long[256];
+        frequencies[10] = 12;
+        frequencies[20] = 8;
+        frequencies[30] = 15;
+        frequencies[40] = 3;
 
-        HuffmanNode root = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
         assertEquals(38, root.frequency());
         assertEquals(4, collectSymbols(root).size());
     }
@@ -138,12 +138,12 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should create a tree containing all 256 symbols")
     void shouldCreateTreeWithAllSymbols() {
-        long[] counting = new long[256];
-        for (int symbol = 0; symbol < counting.length; symbol++) {
-            counting[symbol] = 1;
+        long[] frequencies = new long[256];
+        for (int symbol = 0; symbol < frequencies.length; symbol++) {
+            frequencies[symbol] = 1;
         }
 
-        HuffmanNode root = HuffmanTree.build(counting).orElseThrow();
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
         assertEquals(256, collectSymbols(root).size());
         assertEquals(256, root.frequency());
     }
@@ -151,15 +151,33 @@ class HuffmanTreeTest {
     @Test
     @DisplayName("Should throw when total frequency overflows")
     void shouldThrowWhenTotalFrequencyOverflows() {
-        long[] counting = new long[256];
-        counting[65] = Long.MAX_VALUE;
-        counting[66] = 1;
+        long[] frequencies = new long[256];
+        frequencies[65] = Long.MAX_VALUE;
+        frequencies[66] = 1;
 
         ArithmeticException exception = assertThrows(
                 ArithmeticException.class,
-                () -> HuffmanTree.build(counting)
+                () -> HuffmanTree.build(frequencies)
         );
         assertEquals("long overflow", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should prioritize the minimum symbol when merging nodes with identical frequencies")
+    void shouldPrioritizeMinimumSymbolWhenMerging() {
+        long[] frequencies = new long[256];
+        frequencies[10] = 1;
+        frequencies[20] = 1;
+        frequencies[30] = 2;
+
+        HuffmanNode root = HuffmanTree.build(frequencies).orElseThrow();
+
+        assertEquals(2, root.left().frequency());
+        assertFalse(root.left().isLeaf());
+        assertEquals(10, root.left().left().symbol());
+        assertEquals(20, root.left().right().symbol());
+
+        assertEquals(30, root.right().symbol());
     }
 
     private List<Integer> collectSymbols(HuffmanNode node) {
