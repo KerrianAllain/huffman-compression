@@ -12,13 +12,23 @@ import io.huffman.model.SymbolFrequency;
 class HuffmanDecoderTest {
 
     @Test
-    @DisplayName("Should reject null encoded content")
-    void shouldRejectNullEncoded() {
+    @DisplayName("Should reject null encoded bytes")
+    void shouldRejectNullBytes() {
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> HuffmanDecoder.decode(null, createTree())
+                () -> HuffmanDecoder.decode(null, 0, createTree())
         );
-        assertEquals("Encoded cannot be null.", exception.getMessage());
+        assertEquals("Bytes cannot be null.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should reject negative original size")
+    void shouldRejectNegativeOriginalSize() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> HuffmanDecoder.decode(new byte[]{}, -1, createTree())
+        );
+        assertEquals("Original size cannot be negative.", exception.getMessage());
     }
 
     @Test
@@ -26,7 +36,7 @@ class HuffmanDecoderTest {
     void shouldRejectNullRoot() {
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> HuffmanDecoder.decode("", null)
+                () -> HuffmanDecoder.decode(new byte[]{}, 0, null)
         );
         assertEquals("HuffmanNode cannot be null.", exception.getMessage());
     }
@@ -34,29 +44,27 @@ class HuffmanDecoderTest {
     @Test
     @DisplayName("Should decode empty content")
     void shouldDecodeEmptyContent() {
-        assertArrayEquals(new byte[]{}, HuffmanDecoder.decode("", createTree()));
+        assertArrayEquals(
+                new byte[]{},
+                HuffmanDecoder.decode(new byte[]{}, 0, createTree())
+        );
+    }
+
+    @Test
+    @DisplayName("Should decode empty content with a single-symbol tree")
+    void shouldDecodeEmptyContentWithSingleSymbolTree() {
+        assertArrayEquals(
+                new byte[]{},
+                HuffmanDecoder.decode(new byte[]{}, 0, createLeaf(64))
+        );
     }
 
     @Test
     @DisplayName("Should decode a single symbol")
     void shouldDecodeSingleSymbol() {
-        HuffmanNode root = createLeaf(64);
-        assertArrayEquals(new byte[]{64}, HuffmanDecoder.decode("0", root));
-    }
-
-    @Test
-    @DisplayName("Should decode multiple symbols")
-    void shouldDecodeMultipleSymbols() {
-        byte[] decoded = HuffmanDecoder.decode("01011", createTree());
-        assertArrayEquals(new byte[]{64, 65, 66}, decoded);
-    }
-
-    @Test
-    @DisplayName("Should decode a symbol whose code ends with 1")
-    void shouldDecodeSymbolWithCodeEndingInOne() {
         assertArrayEquals(
-                new byte[]{66},
-                HuffmanDecoder.decode("11", createTree())
+                new byte[]{64},
+                HuffmanDecoder.decode(new byte[]{0x00}, 1, createLeaf(64))
         );
     }
 
@@ -65,38 +73,78 @@ class HuffmanDecoderTest {
     void shouldDecodeRepeatedSymbolsInSingleSymbolTree() {
         assertArrayEquals(
                 new byte[]{64, 64, 64},
-                HuffmanDecoder.decode("000", createLeaf(64))
+                HuffmanDecoder.decode(new byte[]{0x00}, 3, createLeaf(64))
         );
     }
 
     @Test
-    @DisplayName("Should reject 1 bits in a single-symbol tree")
-    void shouldRejectOneBitInSingleSymbolTree() {
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> HuffmanDecoder.decode("1", createLeaf(64))
+    @DisplayName("Should ignore padding bits in a single-symbol tree")
+    void shouldIgnorePaddingBitsInSingleSymbolTree() {
+        assertArrayEquals(
+                new byte[]{64, 64, 64},
+                HuffmanDecoder.decode(new byte[]{0x1F}, 3, createLeaf(64))
         );
-        assertEquals("Single Huffman tree only accepts 0 bits.", exception.getMessage());
     }
 
     @Test
-    @DisplayName("Should reject invalid encoded characters")
-    void shouldRejectInvalidEncodedCharacters() {
+    @DisplayName("Should reject non-zero bits in a single-symbol tree")
+    void shouldRejectNonZeroBitsInSingleSymbolTree() {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> HuffmanDecoder.decode("2", createTree())
+                () -> HuffmanDecoder.decode(new byte[]{(byte) 0x80}, 1, createLeaf(64))
         );
-        assertEquals("Encoded content must contain only '0' and '1'.", exception.getMessage());
+        assertEquals("Single Huffman tree only accepts O bits.", exception.getMessage());
     }
 
     @Test
-    @DisplayName("Should reject incomplete encoded content")
-    void shouldRejectIncompleteEncodedContent() {
+    @DisplayName("Should reject encoded content that is too short for a single-symbol tree")
+    void shouldRejectShortSingleSymbolContent() {
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> HuffmanDecoder.decode("1", createTree())
+                () -> HuffmanDecoder.decode(new byte[]{}, 1, createLeaf(64))
         );
-        assertEquals("Invalid encoded content provided.", exception.getMessage());
+        assertEquals("Encoded content is too short.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should decode multiple symbols")
+    void shouldDecodeMultipleSymbols() {
+        assertArrayEquals(
+                new byte[]{64, 65, 66},
+                HuffmanDecoder.decode(new byte[]{0x58}, 3, createTree())
+        );
+    }
+
+    @Test
+    @DisplayName("Should decode a symbol whose code ends with 1")
+    void shouldDecodeSymbolWithCodeEndingInOne() {
+        assertArrayEquals(
+                new byte[]{66},
+                HuffmanDecoder.decode(new byte[]{(byte) 0xC0}, 1, createTree())
+        );
+    }
+
+    @Test
+    @DisplayName("Should ignore padding bits in multi-symbol trees")
+    void shouldIgnorePaddingBitsInMultiSymbolTree() {
+        assertArrayEquals(
+                new byte[]{64, 65, 66},
+                HuffmanDecoder.decode(new byte[]{0x5F}, 3, createTree())
+        );
+    }
+
+    @Test
+    @DisplayName("Should decode symbols with unsigned byte values")
+    void shouldDecodeUnsignedSymbols() {
+        HuffmanNode root = new HuffmanNode(
+                createLeaf(128),
+                new HuffmanNode(createLeaf(254), createLeaf(255))
+        );
+
+        assertArrayEquals(
+                new byte[]{(byte) 128, (byte) 254, (byte) 255},
+                HuffmanDecoder.decode(new byte[]{0x58}, 3, root)
+        );
     }
 
     private static HuffmanNode createTree() {

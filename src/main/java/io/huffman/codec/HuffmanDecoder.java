@@ -8,49 +8,51 @@ import io.huffman.model.HuffmanNode;
 
 public final class HuffmanDecoder {
 
-    public static byte[] decode(String encoded, HuffmanNode root) {
-        Objects.requireNonNull(encoded, "Encoded cannot be null.");
+    private static final int BIT_SIZE = 8;
+
+    public static byte[] decode(byte[] bytes, long originalSize, HuffmanNode root) {
+        Objects.requireNonNull(bytes, "Bytes cannot be null.");
+        Checks.require(originalSize >= 0, "Original size cannot be negative.");
         Objects.requireNonNull(root, "HuffmanNode cannot be null.");
 
-        if (root.isLeaf()) {
-            return decodeSingleSymbolTree(encoded, root);
-        }
-        return decodeMultiSymbolTree(encoded, root);
+        return (root.isLeaf())
+                ? decodeSingleSymbolTree(bytes, originalSize, root)
+                : decodeMultiSymbolTree(bytes, originalSize, root);
     }
 
-    private static byte[] decodeSingleSymbolTree(String encoded, HuffmanNode root) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        for (int i = 0; i < encoded.length(); i++) {
-            char c = encoded.charAt(i);
-            requireZeroBit(c);
-            bytes.write(root.symbol());
+    private static byte[] decodeSingleSymbolTree(byte[] bytes, long originalSize, HuffmanNode root) {
+        Checks.require((long) bytes.length * BIT_SIZE >= originalSize, "Encoded content is too short.");
+
+        ByteArrayOutputStream decodedBytes = new ByteArrayOutputStream();
+        for (long i = 0; i < originalSize; i++) {
+            int bit = bytes[(int) (i / BIT_SIZE)] >> (BIT_SIZE - 1 - (i % BIT_SIZE)) & 1;
+            Checks.require(bit == 0, "Single Huffman tree only accepts O bits.");
+            decodedBytes.write(root.symbol());
         }
-        return bytes.toByteArray();
+        return decodedBytes.toByteArray();
     }
 
-    private static byte[] decodeMultiSymbolTree(String encoded, HuffmanNode root) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    private static byte[] decodeMultiSymbolTree(byte[] bytes, long originalSize, HuffmanNode root) {
+        ByteArrayOutputStream decodedBytes = new ByteArrayOutputStream();
         HuffmanNode current = root;
-        for (int i = 0; i < encoded.length(); i++) {
-            char c = encoded.charAt(i);
-            requireBinaryBit(c);
+        long decodedCount = 0;
 
-            current = (c == '0') ? current.left() : current.right();
-            if (current.isLeaf()) {
-                bytes.write(current.symbol());
-                current = root;
+        for (byte b : bytes) {
+            for (int i = 0; i < BIT_SIZE && decodedCount < originalSize; i++) {
+                int bit = b >> (BIT_SIZE - 1 - (i % BIT_SIZE)) & 1;
+                current = (bit == 0) ? current.left() : current.right();
+                Objects.requireNonNull(current, "Current cannot be null.");
+
+                if (current.isLeaf()) {
+                    decodedBytes.write(current.symbol());
+                    decodedCount++;
+                    current = root;
+                }
             }
         }
-        Checks.require(current == root, "Invalid encoded content provided.");
-        return bytes.toByteArray();
-    }
 
-    private static void requireZeroBit(char c) {
-        Checks.require(c == '0', "Single Huffman tree only accepts 0 bits.");
-    }
-
-    private static void requireBinaryBit(char c) {
-        Checks.require(c == '0' || c == '1', "Encoded content must contain only '0' and '1'.");
+        Checks.require(decodedCount == originalSize, "Invalid content provided.");
+        return decodedBytes.toByteArray();
     }
 
     private HuffmanDecoder() {
