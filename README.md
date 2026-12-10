@@ -85,6 +85,6 @@ Results and comparisons with other compression methods will be documented here.
 - [X] Implement the encoder and decoder.
 - [X] Implement binary file handling.
 - [X] Design the compressed file format.
-- [] Add file compression and decompression.
+- [X] Add file compression and decompression.
 - [] Add performance benchmarks.
 - [] Compare results with standard compression tools.
