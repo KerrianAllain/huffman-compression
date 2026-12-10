@@ -3,6 +3,7 @@ package io.huffman.format;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -99,47 +100,27 @@ class HuffmanHeaderTest {
     }
 
     @Test
-    @DisplayName("Should reject zero encoded bit size for non-empty content")
-    void constructorShouldRejectZeroEncodedBitSizeForNonEmptyContent() {
-        long[] frequencies = new long[256];
-        frequencies[65] = 5;
-
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> new HuffmanHeader(1, 5, frequencies, 0)
-        );
-        assertEquals("Encoded bit size does not match.", exception.getMessage());
-    }
-
-    @Test
-    @DisplayName("Should reject encoded bit size for empty content")
-    void constructorShouldRejectEncodedBitSizeForEmptyContent() {
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> new HuffmanHeader(1, 0, new long[256], 1)
-        );
-        assertEquals("Encoded bit size must be zero.", exception.getMessage());
-    }
-
-    @Test
-    @DisplayName("Should reject encoded bit size inconsistent with Huffman codes")
-    void constructorShouldRejectInconsistentEncodedBitSize() {
+    @DisplayName("Should accept encoded bit sizes independently of Huffman codes")
+    void constructorShouldNotValidateEncodedBitSizeAgainstFrequencies() {
         long[] frequencies = new long[256];
         frequencies[65] = 3;
         frequencies[66] = 2;
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> new HuffmanHeader(1, 5, frequencies, 4)
-        );
-        assertEquals("Encoded bit size does not match.", exception.getMessage());
+        HuffmanHeader header = new HuffmanHeader(1, 5, frequencies, 4);
+        assertEquals(4, header.encodedBitSize());
+    }
+
+    @Test
+    @DisplayName("Should accept a positive encoded bit size for empty content")
+    void constructorShouldAcceptEncodedBitSizeForEmptyContent() {
+        HuffmanHeader header = new HuffmanHeader(1, 0, new long[256], 1);
+        assertEquals(1, header.encodedBitSize());
     }
 
     @Test
     @DisplayName("Should create an empty header")
     void constructorShouldCreateEmptyHeader() {
         HuffmanHeader header = new HuffmanHeader(1, 0, new long[256], 0);
-
         assertEquals(1, header.version());
         assertEquals(0, header.originalSize());
         assertArrayEquals(new long[256], header.frequencies());
@@ -153,7 +134,6 @@ class HuffmanHeaderTest {
         frequencies[65] = 5;
 
         HuffmanHeader header = new HuffmanHeader(1, 5, frequencies, 5);
-
         assertEquals(5, header.originalSize());
         assertEquals(5, header.frequencies()[65]);
         assertEquals(5, header.encodedBitSize());
@@ -168,7 +148,6 @@ class HuffmanHeaderTest {
         frequencies[67] = 1;
 
         HuffmanHeader header = new HuffmanHeader(1, 6, frequencies, 9);
-
         assertEquals(6, header.originalSize());
         assertArrayEquals(frequencies, header.frequencies());
         assertEquals(9, header.encodedBitSize());

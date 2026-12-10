@@ -1,6 +1,5 @@
 package io.huffman.algorithm;
 
-import java.util.Objects;
 import java.util.Optional;
 
 import io.huffman.common.Checks;
@@ -11,7 +10,7 @@ public final class HuffmanTree {
     public static Optional<HuffmanNode> build(long[] frequencies) {
         Checks.requireLengthOf(frequencies, 256, "Frequencies");
         BinaryHeap heap = buildHeap(frequencies);
-        return buildNode(heap);
+        return buildTree(heap);
     }
 
     private static BinaryHeap buildHeap(long[] frequencies) {
@@ -29,8 +28,7 @@ public final class HuffmanTree {
         return heap;
     }
 
-    private static Optional<HuffmanNode> buildNode(BinaryHeap heap) {
-        Objects.requireNonNull(heap, "Heap cannot be null.");
+    private static Optional<HuffmanNode> buildTree(BinaryHeap heap) {
         while (heap.size() > 1) {
             HuffmanNode x = heap.pop().orElseThrow();
             HuffmanNode y = heap.pop().orElseThrow();

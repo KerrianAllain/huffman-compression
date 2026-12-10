@@ -7,6 +7,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class HuffmanHeaderReaderTest {
     @Test
     @DisplayName("Should reject invalid magic number")
     void readHeaderShouldRejectInvalidMagicNumber() {
-        byte[] bytes = createHeaderBytes(0, 0, new int[0], new long[0], 0);
+        byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 0);
         bytes[0] = 0;
 
         IllegalArgumentException exception = assertThrows(
@@ -50,8 +51,7 @@ class HuffmanHeaderReaderTest {
     @Test
     @DisplayName("Should reject insufficient data for version")
     void readHeaderShouldRejectInsufficientVersion() {
-        byte[] bytes = new byte[4];
-        System.arraycopy(new byte[]{72, 85, 70, 70}, 0, bytes, 0, 4);
+        byte[] bytes = {72, 85, 70, 70};
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -64,6 +64,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject unsupported version")
     void readHeaderShouldRejectUnsupportedVersion() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION + 1, 0, new int[0], new long[0], 0);
+
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanHeaderReader.readHeader(bytes)
@@ -75,7 +76,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject insufficient data for original size")
     void readHeaderShouldRejectInsufficientOriginalSize() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 0);
-        byte[] copiedBytes = java.util.Arrays.copyOf(bytes, 5);
+        byte[] copiedBytes = Arrays.copyOf(bytes, 5);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -88,7 +89,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject insufficient data for symbol count")
     void readHeaderShouldRejectInsufficientSymbolCount() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 0);
-        byte[] copiedBytes = java.util.Arrays.copyOf(bytes, 12);
+        byte[] copiedBytes = Arrays.copyOf(bytes, 12);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -114,7 +115,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject insufficient frequency entries")
     void readHeaderShouldRejectInsufficientFrequencies() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{1}, 1);
-        byte[] copiedBytes = java.util.Arrays.copyOf(bytes, CONSTANT_HEADER_SIZE);
+        byte[] copiedBytes = Arrays.copyOf(bytes, CONSTANT_HEADER_SIZE);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -126,13 +127,7 @@ class HuffmanHeaderReaderTest {
     @Test
     @DisplayName("Should reject duplicate symbols")
     void readHeaderShouldRejectDuplicateSymbols() {
-        byte[] bytes = createHeaderBytes(
-                HuffmanHeader.CURRENT_VERSION,
-                2,
-                new int[]{65, 65},
-                new long[]{1, 1},
-                2
-        );
+        byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 2, new int[]{65, 65}, new long[]{1, 1}, 2);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -145,6 +140,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject zero frequency")
     void readHeaderShouldRejectZeroFrequency() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{0}, 0);
+
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanHeaderReader.readHeader(bytes)
@@ -156,6 +152,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject negative frequency")
     void readHeaderShouldRejectNegativeFrequency() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{-1}, 0);
+
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanHeaderReader.readHeader(bytes)
@@ -167,7 +164,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject insufficient data for encoded bit size")
     void readHeaderShouldRejectInsufficientEncodedBitSize() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 0);
-        byte[] copiedBytes = java.util.Arrays.copyOf(bytes, bytes.length - 1);
+        byte[] copiedBytes = Arrays.copyOf(bytes, bytes.length - 1);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
@@ -180,6 +177,7 @@ class HuffmanHeaderReaderTest {
     @DisplayName("Should reject negative encoded bit size")
     void readHeaderShouldRejectNegativeEncodedBitSize() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], -1);
+
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanHeaderReader.readHeader(bytes)
@@ -188,9 +186,10 @@ class HuffmanHeaderReaderTest {
     }
 
     @Test
-    @DisplayName("Should reject frequencies sum inconsistent with original size")
+    @DisplayName("Should reject frequencies inconsistent with original size")
     void readHeaderShouldRejectInconsistentFrequencies() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 2, new int[]{65}, new long[]{1}, 2);
+
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanHeaderReader.readHeader(bytes)
@@ -199,74 +198,118 @@ class HuffmanHeaderReaderTest {
     }
 
     @Test
-    @DisplayName("Should reject inconsistent empty header")
-    void readHeaderShouldRejectInconsistentEmptyHeader() {
+    @DisplayName("Should reject payloads with an incorrect size")
+    void readHeaderShouldRejectPayloadSizeMismatch() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 1);
+
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> HuffmanHeaderReader.readHeader(bytes)
         );
-        assertEquals("Encoded bit size must be zero.", exception.getMessage());
+        assertEquals("Payload size does not match.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should reject payloads containing additional bytes")
+    void readHeaderShouldRejectAdditionalPayloadBytes() {
+        byte[] header = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{1}, 1);
+        byte[] bytes = appendPayload(header, new byte[]{0x00, 0x00});
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> HuffmanHeaderReader.readHeader(bytes)
+        );
+        assertEquals("Payload size does not match.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should reject payloads with missing bytes")
+    void readHeaderShouldRejectMissingPayloadBytes() {
+        byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{1}, 9);
+        byte[] fileBytes = appendPayload(bytes, new byte[]{0x00});
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> HuffmanHeaderReader.readHeader(fileBytes)
+        );
+        assertEquals("Payload size does not match.", exception.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should reject non-zero padding bits")
+    void readHeaderShouldRejectNonZeroPaddingBits() {
+        byte[] header = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{1}, 1);
+        byte[] bytes = appendPayload(header, new byte[]{0x01});
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> HuffmanHeaderReader.readHeader(bytes)
+        );
+        assertEquals("Padding bits must be zero.", exception.getMessage());
     }
 
     @Test
     @DisplayName("Should read an empty header")
     void readHeaderShouldReadEmptyHeader() {
         byte[] bytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 0);
-        HuffmanHeaderReadResult headerResult = HuffmanHeaderReader.readHeader(bytes);
+        HuffmanHeaderReadResult result = HuffmanHeaderReader.readHeader(bytes);
 
-        assertEquals(HuffmanHeader.CURRENT_VERSION, headerResult.header().version());
-        assertEquals(0, headerResult.header().originalSize());
-        assertArrayEquals(new long[256], headerResult.header().frequencies());
-        assertEquals(0, headerResult.header().encodedBitSize());
+        assertEquals(HuffmanHeader.CURRENT_VERSION, result.header().version());
+        assertEquals(0, result.header().originalSize());
+        assertArrayEquals(new long[256], result.header().frequencies());
+        assertEquals(0, result.header().encodedBitSize());
+        assertEquals(CONSTANT_HEADER_SIZE, result.dataOffset());
     }
 
     @Test
     @DisplayName("Should read a header with one symbol")
     void readHeaderShouldReadSingleSymbolHeader() {
-        byte[] headerBytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 5, new int[]{65}, new long[]{5}, 5);
-        byte[] bytes = Arrays.copyOf(headerBytes, headerBytes.length + 1);
-        HuffmanHeaderReadResult headerResult = HuffmanHeaderReader.readHeader(bytes);
+        byte[] header = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 5, new int[]{65}, new long[]{5}, 5);
+        byte[] bytes = appendPayload(header, new byte[]{0x00});
+        HuffmanHeaderReadResult result = HuffmanHeaderReader.readHeader(bytes);
 
-        assertEquals(5, headerResult.header().originalSize());
-        assertEquals(5, headerResult.header().frequencies()[65]);
-        assertEquals(5, headerResult.header().encodedBitSize());
+        assertEquals(5, result.header().originalSize());
+        assertEquals(5, result.header().frequencies()[65]);
+        assertEquals(5, result.header().encodedBitSize());
+        assertEquals(header.length, result.dataOffset());
     }
 
     @Test
     @DisplayName("Should read a header with multiple symbols")
     void readHeaderShouldReadMultipleSymbolsHeader() {
-        byte[] headerBytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 15, new int[]{0, 65, 255}, new long[]{5, 7, 3}, 23);
-        byte[] bytes = Arrays.copyOf(headerBytes, headerBytes.length + 3);
-        HuffmanHeaderReadResult headerResult = HuffmanHeaderReader.readHeader(bytes);
+        byte[] header = createHeaderBytes(
+                HuffmanHeader.CURRENT_VERSION,
+                15,
+                new int[]{0, 65, 255},
+                new long[]{5, 7, 3},
+                23
+        );
+        byte[] bytes = appendPayload(header, new byte[3]);
+        HuffmanHeaderReadResult result = HuffmanHeaderReader.readHeader(bytes);
 
-        assertEquals(15, headerResult.header().originalSize());
-        assertEquals(5, headerResult.header().frequencies()[0]);
-        assertEquals(7, headerResult.header().frequencies()[65]);
-        assertEquals(3, headerResult.header().frequencies()[255]);
-        assertEquals(23, headerResult.header().encodedBitSize());
+        assertEquals(15, result.header().originalSize());
+        assertEquals(5, result.header().frequencies()[0]);
+        assertEquals(7, result.header().frequencies()[65]);
+        assertEquals(3, result.header().frequencies()[255]);
+        assertEquals(23, result.header().encodedBitSize());
+        assertEquals(header.length, result.dataOffset());
     }
 
     @Test
-    @DisplayName("Should accept additional bytes after the header")
-    void readHeaderShouldAcceptTrailingData() {
-        byte[] headerBytes = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 1, new int[]{65}, new long[]{1}, 1);
-        byte[] bytes = java.util.Arrays.copyOf(headerBytes, headerBytes.length + 1);
+    @DisplayName("Should leave empty-tree consistency validation to the decompressor")
+    void readHeaderShouldNotValidateEmptyTreeConsistency() {
+        byte[] header = createHeaderBytes(HuffmanHeader.CURRENT_VERSION, 0, new int[0], new long[0], 1);
+        byte[] bytes = appendPayload(header, new byte[]{0x00});
+        HuffmanHeaderReadResult result = HuffmanHeaderReader.readHeader(bytes);
 
-        HuffmanHeaderReadResult headerResult = HuffmanHeaderReader.readHeader(bytes);
-        assertEquals(1, headerResult.header().originalSize());
+        assertEquals(0, result.header().originalSize());
+        assertEquals(1, result.header().encodedBitSize());
+        assertEquals(header.length, result.dataOffset());
     }
 
-    private static byte[] createHeaderBytes(
-            int version,
-            long originalSize,
-            int[] symbols,
-            long[] frequencies,
-            long encodedBitSize
-    ) {
-
+    private static byte[] createHeaderBytes(int version, long originalSize, int[] symbols, long[] frequencies, long encodedBitSize) {
         ByteBuffer buffer = ByteBuffer
-                .allocate(CONSTANT_HEADER_SIZE + symbols.length * 9)
+                .allocate(CONSTANT_HEADER_SIZE + symbols.length * HuffmanHeader.FREQUENCY_ENTRY_SIZE)
                 .order(ByteOrder.BIG_ENDIAN);
 
         buffer.put(new byte[]{72, 85, 70, 70});
@@ -281,5 +324,11 @@ class HuffmanHeaderReaderTest {
 
         buffer.putLong(encodedBitSize);
         return buffer.array();
+    }
+
+    private static byte[] appendPayload(byte[] header, byte[] payload) {
+        byte[] bytes = Arrays.copyOf(header, header.length + payload.length);
+        System.arraycopy(payload, 0, bytes, header.length, payload.length);
+        return bytes;
     }
 }

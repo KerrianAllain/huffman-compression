@@ -30,27 +30,26 @@ public final class HuffmanHeaderReader {
     }
 
     private static void requireValidHuff(ByteBuffer buffer) {
-        requireEnoughRemaining(4, buffer);
+        requireEnoughRemainingBytes(4, buffer);
         byte[] magicNumber = new byte[4];
         buffer.get(magicNumber);
-
         Checks.require(Arrays.equals(magicNumber, HUFF), "Magic number does not match HUFF.");
     }
 
     private static int extractVersion(ByteBuffer buffer) {
-        requireEnoughRemaining(1, buffer);
+        requireEnoughRemainingBytes(1, buffer);
         int version = Byte.toUnsignedInt(buffer.get());
         Checks.require(version == HuffmanHeader.CURRENT_VERSION, "Version not supported.");
         return version;
     }
 
     private static long extractOriginalSize(ByteBuffer buffer) {
-        requireEnoughRemaining(8, buffer);
+        requireEnoughRemainingBytes(8, buffer);
         return buffer.getLong();
     }
 
     private static int extractSymbolCount(ByteBuffer buffer) {
-        requireEnoughRemaining(2, buffer);
+        requireEnoughRemainingBytes(2, buffer);
         int symbolCount = Short.toUnsignedInt(buffer.getShort());
         Checks.require(symbolCount <= 256, "Symbol count must be within 0..256.");
         return symbolCount;
@@ -58,7 +57,7 @@ public final class HuffmanHeaderReader {
 
     private static long[] extractFrequencies(ByteBuffer buffer, int symbolCount) {
         int required = symbolCount * HuffmanHeader.FREQUENCY_ENTRY_SIZE + ENCODED_BIT_SIZE;
-        requireEnoughRemaining(required, buffer);
+        requireEnoughRemainingBytes(required, buffer);
         long[] frequencies = new long[256];
 
         for (int i = 0; i < symbolCount; i++) {
@@ -73,14 +72,16 @@ public final class HuffmanHeaderReader {
     }
 
     private static long extractEncodedBitSize(ByteBuffer buffer) {
-        requireEnoughRemaining(8, buffer);
+        requireEnoughRemainingBytes(8, buffer);
         long encodedBitSize = buffer.getLong();
         Checks.require(encodedBitSize >= 0, "Encoded bit size cannot be negative.");
         return encodedBitSize;
     }
 
-    private static void requireEnoughRemaining(int required, ByteBuffer buffer) {
-        Checks.require(buffer.remaining() >= required, "Not enough data left to extract.");
+    private static void requireEnoughRemainingBytes(int requiredBytes, ByteBuffer buffer) {
+        Checks.require(requiredBytes >= 1, "At least one byte must be required.");
+        Objects.requireNonNull(buffer, "Buffer cannot be null.");
+        Checks.require(buffer.remaining() >= requiredBytes, "Not enough data left to extract.");
     }
 
     private static void requireValidPayload(byte[] bytes, HuffmanHeaderReadResult result) {

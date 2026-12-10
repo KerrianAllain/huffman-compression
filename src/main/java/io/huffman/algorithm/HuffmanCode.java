@@ -6,25 +6,21 @@ import io.huffman.model.HuffmanNode;
 
 public final class HuffmanCode {
 
-    public static String[] generateCodes(HuffmanNode node) {
-        Objects.requireNonNull(node, "HuffmanNode cannot be null.");
+    public static String[] generateCodes(HuffmanNode root) {
+        Objects.requireNonNull(root, "HuffmanNode cannot be null.");
         String[] codes = new String[256];
-        determine(node, codes, "");
+        determine(root, codes, "");
         return codes;
     }
 
-    private static void determine(HuffmanNode node, String[] codes, String code) {
-        if (node == null) {
+    private static void determine(HuffmanNode root, String[] codes, String code) {
+        if (root.isLeaf()) {
+            codes[root.symbol()] = code.isEmpty() ? "0" : code;
             return;
         }
 
-        if (node.isLeaf()) {
-            codes[node.symbol()] = code.isEmpty() ? "0" : code;
-            return;
-        }
-
-        determine(node.left(), codes, code + "0");
-        determine(node.right(), codes, code + "1");
+        determine(root.left(), codes, code + "0");
+        determine(root.right(), codes, code + "1");
     }
 
     private HuffmanCode() {
