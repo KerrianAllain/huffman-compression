@@ -1,14 +1,14 @@
 package io.huffman.compression;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Arrays;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,22 +33,27 @@ class HuffmanDecompressorTest {
         HuffmanCompressor.compress(original, null);
         Files.delete(original);
 
-        HuffmanDecompressor.decompress(compressed, null);
+        Path result = HuffmanDecompressor.decompress(compressed, null);
+
+        assertEquals(original, result);
         assertTrue(Files.exists(original));
         assertArrayEquals(bytes, Files.readAllBytes(original));
     }
 
     @Test
-    @DisplayName("Should decompress a file with explicit destination")
+    @DisplayName("Should decompress a file in an explicit output directory")
     void decompressShouldCreateExplicitDestination() throws IOException {
-        Path original = tempDir.resolve("input.bin");
-        Path compressed = tempDir.resolve("compressed.huff");
-        Path output = tempDir.resolve("restored.bin");
+        Path original = tempDir.resolve("restored.bin");
+        Path archiveDirectory = Files.createDirectory(tempDir.resolve("archives"));
+        Path outputDirectory = Files.createDirectory(tempDir.resolve("restored"));
+        Path output = outputDirectory.resolve("restored.bin");
+
         byte[] bytes = {10, 20, 30, 40, 50, 60};
         Files.write(original, bytes);
 
-        HuffmanCompressor.compress(original, compressed);
-        HuffmanDecompressor.decompress(compressed, output);
+        Path compressed = HuffmanCompressor.compress(original, archiveDirectory);
+        Path result = HuffmanDecompressor.decompress(compressed, outputDirectory);
+        assertEquals(output, result);
         assertArrayEquals(bytes, Files.readAllBytes(output));
     }
 
@@ -57,8 +62,8 @@ class HuffmanDecompressorTest {
     void decompressShouldDecompressEmptyFile() throws IOException {
         Path original = tempDir.resolve("empty.bin");
         Path compressed = tempDir.resolve("empty.bin.huff");
-
         Files.write(original, new byte[0]);
+
         HuffmanCompressor.compress(original, null);
         Files.delete(original);
 
@@ -71,13 +76,15 @@ class HuffmanDecompressorTest {
     @DisplayName("Should decompress a file containing a single symbol")
     void decompressShouldDecompressSingleSymbolFile() throws IOException {
         Path original = tempDir.resolve("single.bin");
-        Path compressed = tempDir.resolve("single.huff");
-        Path output = tempDir.resolve("restored.bin");
+        Path archiveDirectory = Files.createDirectory(tempDir.resolve("archives"));
+        Path outputDirectory = Files.createDirectory(tempDir.resolve("restored"));
+        Path output = outputDirectory.resolve("single.bin");
+
         byte[] bytes = {65, 65, 65, 65, 65, 65, 65, 65};
         Files.write(original, bytes);
 
-        HuffmanCompressor.compress(original, compressed);
-        HuffmanDecompressor.decompress(compressed, output);
+        Path compressed = HuffmanCompressor.compress(original, archiveDirectory);
+        HuffmanDecompressor.decompress(compressed, outputDirectory);
         assertArrayEquals(bytes, Files.readAllBytes(output));
     }
 
@@ -85,8 +92,9 @@ class HuffmanDecompressorTest {
     @DisplayName("Should preserve every possible byte value")
     void decompressShouldPreserveAllByteValues() throws IOException {
         Path original = tempDir.resolve("all-bytes.bin");
-        Path compressed = tempDir.resolve("all-bytes.huff");
-        Path output = tempDir.resolve("restored.bin");
+        Path archiveDirectory = Files.createDirectory(tempDir.resolve("archives"));
+        Path outputDirectory = Files.createDirectory(tempDir.resolve("restored"));
+        Path output = outputDirectory.resolve("all-bytes.bin");
 
         byte[] bytes = new byte[256];
         for (int i = 0; i < bytes.length; i++) {
@@ -94,113 +102,77 @@ class HuffmanDecompressorTest {
         }
         Files.write(original, bytes);
 
-        HuffmanCompressor.compress(original, compressed);
-        HuffmanDecompressor.decompress(compressed, output);
+        Path compressed = HuffmanCompressor.compress(original, archiveDirectory);
+        HuffmanDecompressor.decompress(compressed, outputDirectory);
         assertArrayEquals(bytes, Files.readAllBytes(output));
     }
 
     @Test
-    @DisplayName("Should reject an empty tree with non-empty encoded content")
-    void decompressShouldRejectInconsistentEmptyTree() throws IOException {
-        Path input = tempDir.resolve("invalid-empty.huff");
-        Path output = tempDir.resolve("restored.bin");
-
-        HuffmanHeader header = new HuffmanHeader(HuffmanHeader.CURRENT_VERSION, 0, new long[256], 1);
-        byte[] headerBytes = HuffmanHeaderWriter.writeHeader(header);
-        byte[] fileBytes = Arrays.copyOf(headerBytes, headerBytes.length + 1);
-        Files.write(input, fileBytes);
+    @DisplayName("Should reject an input file without the huff extension")
+    void decompressShouldRejectInvalidInputExtension() throws IOException {
+        Path input = tempDir.resolve("compressed.bin");
+        Files.write(input, new byte[0]);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> HuffmanDecompressor.decompress(input, output)
-        );
-        assertEquals("Empty Huffman tree requires empty content.", exception.getMessage());
-    }
-
-    @Test
-    @DisplayName("Should reject an input file without the huff extension when using the default destination")
-    void decompressShouldRejectInvalidDefaultInputExtension() throws IOException {
-        Path original = tempDir.resolve("input.bin");
-        Path compressed = tempDir.resolve("compressed.bin");
-
-        Files.write(original, new byte[]{1, 2, 3});
-        HuffmanCompressor.compress(original, compressed);
-
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> HuffmanDecompressor.decompress(compressed, null)
+                () -> HuffmanDecompressor.decompress(input, null)
         );
         assertEquals("Input file must have a .huff extension.", exception.getMessage());
     }
 
     @Test
-    @DisplayName("Should reject identical input and output paths")
-    void decompressShouldRejectIdenticalPaths() throws IOException {
-        Path original = tempDir.resolve("input.bin");
-        Path compressed = tempDir.resolve("compressed.huff");
+    @DisplayName("Should reject decoded content with frequencies that differ from the header")
+    void decompressShouldRejectInconsistentDecodedFrequencies() throws IOException {
+        Path input = tempDir.resolve("inconsistent.huff");
 
-        Files.write(original, new byte[]{1, 2, 3});
-        HuffmanCompressor.compress(original, compressed);
+        long[] frequencies = new long[256];
+        frequencies[65] = 1;
+        frequencies[66] = 1;
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> HuffmanDecompressor.decompress(compressed, compressed)
-        );
-        assertEquals("Input and output paths must differ.", exception.getMessage());
-    }
-
-    @Test
-    @DisplayName("Should reject normalized identical input and output paths")
-    void decompressShouldRejectNormalizedIdenticalPaths() throws IOException {
-        Path original = tempDir.resolve("input.bin");
-        Path compressed = tempDir.resolve("compressed.huff");
-        Path output = tempDir.resolve("directory").resolve("..").resolve("compressed.huff");
-
-        Files.write(original, new byte[]{1, 2, 3});
-        HuffmanCompressor.compress(original, compressed);
+        HuffmanHeader header = new HuffmanHeader(HuffmanHeader.CURRENT_VERSION, 2, frequencies, 2);
+        byte[] headerBytes = HuffmanHeaderWriter.writeHeader(header);
+        byte[] fileBytes = Arrays.copyOf(headerBytes, headerBytes.length + 1);
+        fileBytes[fileBytes.length - 1] = 0;
+        Files.write(input, fileBytes);
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> HuffmanDecompressor.decompress(compressed, output)
+                () -> HuffmanDecompressor.decompress(input, null)
         );
-        assertEquals("Input and output paths must differ.", exception.getMessage());
+        assertEquals("Decoded frequencies do not match header frequencies.", exception.getMessage());
     }
 
     @Test
     @DisplayName("Should reject an invalid compressed file")
     void decompressShouldRejectInvalidCompressedFile() throws IOException {
         Path input = tempDir.resolve("invalid.huff");
-        Path output = tempDir.resolve("restored.bin");
         Files.write(input, new byte[]{1, 2, 3, 4});
 
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
-                () -> HuffmanDecompressor.decompress(input, output)
+                () -> HuffmanDecompressor.decompress(input, null)
         );
         assertEquals("Magic number does not match HUFF.", exception.getMessage());
     }
 
     @Test
-    @DisplayName("Should throw an exception when the input file does not exist")
+    @DisplayName("Should reject a nonexistent input file")
     void decompressShouldRejectMissingInput() {
         Path input = tempDir.resolve("missing.huff");
-        Path output = tempDir.resolve("restored.bin");
 
         IOException exception = assertThrows(
                 IOException.class,
-                () -> HuffmanDecompressor.decompress(input, output)
+                () -> HuffmanDecompressor.decompress(input, null)
         );
-        assertTrue(exception.getMessage().contains("missing.huff"));
+        assertEquals(input.toString(), exception.getMessage());
     }
 
     @Test
     @DisplayName("Should reject a null input path")
     void decompressShouldRejectNullInput() {
-        Path output = tempDir.resolve("restored.bin");
-
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> HuffmanDecompressor.decompress(null, output)
+                () -> HuffmanDecompressor.decompress(null, null)
         );
         assertEquals("Input cannot be null.", exception.getMessage());
     }

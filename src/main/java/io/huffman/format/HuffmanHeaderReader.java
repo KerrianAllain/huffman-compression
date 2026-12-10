@@ -79,7 +79,6 @@ public final class HuffmanHeaderReader {
     }
 
     private static void requireEnoughRemainingBytes(int requiredBytes, ByteBuffer buffer) {
-        Checks.require(requiredBytes >= 1, "At least one byte must be required.");
         Objects.requireNonNull(buffer, "Buffer cannot be null.");
         Checks.require(buffer.remaining() >= requiredBytes, "Not enough data left to extract.");
     }

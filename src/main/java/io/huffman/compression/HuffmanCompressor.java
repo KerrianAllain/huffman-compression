@@ -3,13 +3,12 @@ package io.huffman.compression;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Objects;
 
 import io.huffman.algorithm.HuffmanCode;
 import io.huffman.algorithm.HuffmanFrequencyCounter;
 import io.huffman.algorithm.HuffmanTree;
 import io.huffman.codec.HuffmanEncoder;
-import io.huffman.common.Checks;
+import io.huffman.common.FileDestinationResolver;
 import io.huffman.format.HuffmanHeader;
 import io.huffman.format.HuffmanHeaderWriter;
 import io.huffman.io.BinaryFileReader;
@@ -17,8 +16,8 @@ import io.huffman.io.BinaryFileWriter;
 
 public final class HuffmanCompressor {
 
-    public static void compress(Path input, Path output) throws IOException {
-        Path destination = resolveDestination(input, output);
+    public static Path compress(Path input, Path output) throws IOException {
+        Path destination = FileDestinationResolver.resolveCompressionDestination(input, output);
 
         byte[] bytes = BinaryFileReader.read(input);
         long[] frequencies = HuffmanFrequencyCounter.count(bytes);
@@ -29,19 +28,6 @@ public final class HuffmanCompressor {
         byte[] compressedBytes = merge(headerBytes, encodedBytes);
 
         BinaryFileWriter.write(destination, compressedBytes);
-    }
-
-    private static Path resolveDestination(Path input, Path output) {
-        Objects.requireNonNull(input, "Input cannot be null.");
-        Path inputFileName = input.getFileName();
-
-        Objects.requireNonNull(inputFileName, "Input must reference a file.");
-        Path destination = (output == null) ? input.resolveSibling(inputFileName.toString() + ".huff") : output;
-
-        Checks.require(
-                !input.toAbsolutePath().normalize().equals(destination.toAbsolutePath().normalize()),
-                "Input and output paths must differ."
-        );
         return destination;
     }
 

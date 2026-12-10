@@ -288,4 +288,17 @@ class BinaryHeapTest {
         assertSame(leaf, heap.pop().orElseThrow());
         assertSame(internal, heap.pop().orElseThrow());
     }
+
+    @Test
+    @DisplayName("Should identify leaf and internal nodes")
+    void isLeafShouldIdentifyNodeType() {
+        HuffmanNode leaf = new HuffmanNode(65, 5);
+        HuffmanNode internal = new HuffmanNode(
+                new HuffmanNode(65, 2),
+                new HuffmanNode(66, 3)
+        );
+
+        assertTrue(leaf.isLeaf());
+        assertFalse(internal.isLeaf());
+    }
 }
