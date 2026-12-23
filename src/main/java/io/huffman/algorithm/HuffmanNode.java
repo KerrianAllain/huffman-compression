@@ -23,7 +23,7 @@ public record HuffmanNode(int symbol, long frequency, HuffmanNode left, HuffmanN
         return new HuffmanNode(-1, frequency, left, right);
     }
 
-    private boolean isLeaf() {
+    public boolean isLeaf() {
         return left == null && right == null;
     }
 

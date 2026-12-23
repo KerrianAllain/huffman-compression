@@ -15,6 +15,15 @@ public final class HuffmanTree {
         return Optional.of(queue.poll());
     }
 
+    public static int[] getCodes(Optional<HuffmanNode> root) {
+        int[] codes = new int[256];
+
+        if (root.isPresent()) {
+            processNodeMatches(root.get(), codes, 1);
+        }
+        return codes;
+    }
+
     private static Queue<HuffmanNode> initializeQueue(long[] frequencies) {
         Queue<HuffmanNode> queue = new PriorityQueue<>();
         for (int symbol = 0; symbol < frequencies.length; symbol++) {
@@ -36,6 +45,16 @@ public final class HuffmanTree {
             boolean offered = queue.offer(HuffmanNode.node(frequency, first, second));
             Checks.require(offered, "Queue could not be offered a node.");
         }
+    }
+
+    private static void processNodeMatches(HuffmanNode root, int[] codes, int path) {
+        if (root.isLeaf()) {
+            codes[root.symbol()] = path;
+            return;
+        }
+
+        processNodeMatches(root.left(), codes, (path << 1));
+        processNodeMatches(root.right(), codes, (path << 1) | 1);
     }
 
     private HuffmanTree() {}
