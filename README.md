@@ -66,7 +66,7 @@ mvn test
 
 ## Roadmap
 
-- [ ] Implement Huffman tree construction.
+- [X] Implement Huffman tree construction.
 - [ ] Implement binary code generation.
 - [ ] Implement the encoder and decoder.
 - [ ] Implement binary file handling.
