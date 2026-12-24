@@ -69,8 +69,7 @@ mvn test
 - [X] Implement Huffman tree construction.
 - [X] Implement binary code generation.
 - [X] Implement the encoder and decoder.
-- [ ] Implement binary file handling.
-- [ ] Design the compressed file format.
+- [X] Design the compressed file format.
 - [ ] Add file compression and decompression.
 - [ ] Implement CLI commands.
 - [ ] Add performance benchmarks.

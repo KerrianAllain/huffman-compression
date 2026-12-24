@@ -11,6 +11,11 @@ public final class Checks {
         }
     }
 
+    public static void requireEnoughBytesRemaining(
+            int remaining, int required, String description) {
+        require(remaining - required >= 0, "Not enough bytes to read " + description + " from.");
+    }
+
     public static void requireNodeOffered(boolean offered) {
         require(offered, "Queue could not be offered a node.");
     }
