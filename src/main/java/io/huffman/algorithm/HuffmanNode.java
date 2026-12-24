@@ -20,17 +20,14 @@ public record HuffmanNode(int symbol, long frequency, HuffmanNode left, HuffmanN
         Checks.requireValidFrequency(frequency);
         Objects.requireNonNull(left, "Left node cannot be null.");
         Objects.requireNonNull(right, "Right node cannot be null.");
+        Checks.require(
+                frequency == left.frequency() + right.frequency(),
+                "Node frequency must be the sum of both children's frequency.");
         return new HuffmanNode(-1, frequency, left, right);
     }
 
     public boolean isLeaf() {
         return left == null && right == null;
-    }
-
-    @Override
-    public int symbol() {
-        Checks.require(isLeaf(), "Internal nodes do not have a symbol.");
-        return symbol;
     }
 
     @Override

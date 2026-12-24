@@ -1,6 +1,7 @@
 package io.huffman.algorithm;
 
 import io.huffman.common.Checks;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Queue;
@@ -8,6 +9,7 @@ import java.util.Queue;
 public final class HuffmanTree {
 
     public static Optional<HuffmanNode> buildTree(long[] frequencies) {
+        Objects.requireNonNull(frequencies, "Frequencies cannot be null.");
         Checks.requireValidArraySize(frequencies.length, "Frequencies");
         Queue<HuffmanNode> queue = initializeQueue(frequencies);
 
@@ -17,7 +19,6 @@ public final class HuffmanTree {
 
     public static int[] getCodes(Optional<HuffmanNode> root) {
         int[] codes = new int[256];
-
         if (root.isPresent()) {
             processNodeMatches(root.get(), codes, 1);
         }
@@ -30,8 +31,7 @@ public final class HuffmanTree {
             long frequency = frequencies[symbol];
             if (frequency != 0) {
                 Checks.requireValidFrequency(frequency);
-                boolean offered = queue.offer(HuffmanNode.leaf(symbol, frequency));
-                Checks.requireNodeOffered(offered);
+                Checks.requireNodeOffered(queue.offer(HuffmanNode.leaf(symbol, frequency)));
             }
         }
         return queue;
@@ -42,8 +42,7 @@ public final class HuffmanTree {
             HuffmanNode first = queue.poll();
             HuffmanNode second = queue.poll();
             long frequency = first.frequency() + second.frequency();
-            boolean offered = queue.offer(HuffmanNode.node(frequency, first, second));
-            Checks.requireNodeOffered(offered);
+            Checks.requireNodeOffered(queue.offer(HuffmanNode.node(frequency, first, second)));
         }
     }
 
